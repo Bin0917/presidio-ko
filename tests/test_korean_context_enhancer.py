@@ -1,13 +1,17 @@
+import time
+
 import pytest
 import spacy
 from presidio_analyzer import AnalyzerEngine, Pattern, PatternRecognizer
+from presidio_analyzer.context_aware_enhancers import LemmaContextAwareEnhancer
 from presidio_analyzer.nlp_engine import NlpArtifacts
 from presidio_analyzer.predefined_recognizers.country_specific.korea import (
     KrFrnRecognizer,
     KrRrnRecognizer,
 )
 
-from presidio_ko import KoreanContextAwareEnhancer
+from presidio_ko import KoreanContextAwareEnhancer, KrPhoneRecognizer
+from presidio_ko.korean_context_enhancer import _TokenStarts
 
 PROPOSED_RRN_CONTEXT = KrRrnRecognizer.CONTEXT + [
     "주민등록번호",
@@ -89,3 +93,41 @@ def test_keeps_lemma_matching_for_non_korean_text():
     [result] = enhancer.enhance_using_context(doc.text, [raw], artifacts, [recognizer])
 
     assert result.score > raw.score
+
+
+def test_many_results_are_enhanced_quickly(nlp_engine):
+    text = "연락처 010-1234-5678 " * 2000
+    artifacts = nlp_engine.process_text(text, "ko")
+    recognizer = KrPhoneRecognizer()
+    raw = recognizer.analyze(text, ["KR_PHONE"], artifacts)
+    start = time.perf_counter()
+    results = KoreanContextAwareEnhancer().enhance_using_context(
+        text, raw, artifacts, [recognizer]
+    )
+    assert time.perf_counter() - start < 1
+    assert len(results) == 2000 and all(r.score > 0.5 for r in results)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "연락처는 010-1234-5678이고 계좌는 110-123-456789입니다.",
+        "  주민번호:900101-1234567\n\n전화 (02) 123-4567, 메일 a@b.com  ",
+        "Tel. 031.123.4567 / HP 010 2345 6789 / 끝",
+    ],
+)
+def test_finds_the_same_token_as_the_upstream_enhancer(nlp_engine, text):
+    artifacts = nlp_engine.process_text(text, "ko")
+    tokens, starts = artifacts.tokens, artifacts.tokens_indices
+    last = starts[-1] + len(tokens[-1])
+    ours = [
+        KoreanContextAwareEnhancer()._find_index_of_match_token(
+            "x", start, tokens, _TokenStarts(starts, tokens)
+        )
+        for start in range(last)
+    ]
+    upstream = [
+        LemmaContextAwareEnhancer._find_index_of_match_token("x", start, tokens, starts)
+        for start in range(last)
+    ]
+    assert ours == upstream
