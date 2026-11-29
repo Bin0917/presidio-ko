@@ -287,3 +287,17 @@ def test_masking_many_results_takes_time_linear_in_their_number():
 def test_overlap_with_a_partial_replaced_loser_is_hidden(text, results, entity, masked):
     operators = korean_operators() | {entity: OperatorConfig("replace")}
     assert korean_mask(text, results, operators) == masked
+
+
+@pytest.mark.parametrize(
+    ("text", "card"),
+    [
+        ("주문번호 62578501 5283 4284 8386 2389", "5283 4284 8386 2389"),
+        ("계좌 111756213621 5230 1420 2368 9749", "5230 1420 2368 9749"),
+    ],
+)
+def test_card_after_a_luhn_valid_number_is_not_left_visible(
+    korean_analyzer, text, card
+):
+    masked = korean_mask(text, korean_analyzer.analyze(text=text, language="ko"))
+    assert card[5:14] not in masked
