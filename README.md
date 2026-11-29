@@ -179,6 +179,17 @@ for recognizer in KOREAN_RECOGNIZERS:
 `context_aware_enhancer`를 빼면 `연락처는` 같은 컨텍스트 단어가 매칭되지 않아 점수가 올라가지
 않습니다. 경고 없이 조용히 약해지므로 꼭 넣으세요.
 
+## 결과가 많은 문서의 처리 속도
+
+Presidio는 결과마다 다른 모든 결과와 비교해 중복을 지우고(`EntityRecognizer.remove_duplicates`),
+컨텍스트 강화기는 결과마다 토큰을 처음부터 훑습니다. 그래서 결과 수의 제곱에 비례해 느려집니다.
+전화번호가 많은 5만 자 문서에서 spaCy 처리를 뺀 분석이 0.2.1에서 23초, 0.2.3에서 1.2초입니다.
+
+- `presidio_ko`를 import하면 `EntityRecognizer.remove_duplicates`를 같은 결과를 내는 빠른 구현으로
+  바꿉니다. 같은 프로세스의 다른 Presidio 코드에도 적용됩니다. 업스트림 구현과 결과가 같은지는
+  `tests/test_remove_duplicates.py`가 무작위 입력으로 비교합니다.
+- `KoreanContextAwareEnhancer`는 토큰 위치를 이진 탐색으로 찾습니다.
+
 ## 한국어 컨텍스트 강화
 
 Presidio 기본 컨텍스트 강화기(`LemmaContextAwareEnhancer`)는 컨텍스트 단어를 원문이 아니라
