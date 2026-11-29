@@ -301,3 +301,17 @@ def test_card_after_a_luhn_valid_number_is_not_left_visible(
 ):
     masked = korean_mask(text, korean_analyzer.analyze(text=text, language="ko"))
     assert card[5:14] not in masked
+
+
+@pytest.mark.parametrize(
+    ("text", "card"),
+    [
+        ("번호 0508 1924 3581 4406 1624 7150", "3581 4406 1624 7150"),
+        ("번호 1234 031 3526 1231 9105 8048", "3526 1231 9105 8048"),
+    ],
+)
+def test_card_after_a_phone_shaped_prefix_is_not_left_visible(
+    korean_analyzer, text, card
+):
+    masked = korean_mask(text, korean_analyzer.analyze(text=text, language="ko"))
+    assert card[5:14] not in masked
