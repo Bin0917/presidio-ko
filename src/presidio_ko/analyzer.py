@@ -64,10 +64,14 @@ class _CardRecognizer(CreditCardRecognizer):
         for pattern in self.patterns:
             for match in regex.finditer(pattern.regex, text, overlapped=True):
                 start, end = match.span()
-                if all(taken[i] for i in range(start, end) if text[i].isdigit()) or any(
+                digits = [i for i in range(start, end) if text[i].isdigit()]
+                if all(taken[i] for i in digits):
+                    continue
+                crosses = any(
                     phones[i].start < start or end < phones[i].end
                     for i in set(phone_at[start:end]) - {-1}
-                ):
+                )
+                if crosses and all(phone_at[i] != -1 for i in digits):
                     continue
                 if not self.validate_result(match.group()):
                     continue
