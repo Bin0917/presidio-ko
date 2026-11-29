@@ -1,8 +1,45 @@
 import heapq
+from bisect import bisect_left, bisect_right
 from typing import List, Optional
 
-from presidio_analyzer import Pattern, PatternRecognizer, RecognizerResult
+from presidio_analyzer import (
+    EntityRecognizer,
+    Pattern,
+    PatternRecognizer,
+    RecognizerResult,
+)
 from presidio_anonymizer.entities import InvalidParamError
+
+UPSTREAM_REMOVE_DUPLICATES = EntityRecognizer.remove_duplicates
+
+
+def remove_duplicates(results: List[RecognizerResult]) -> List[RecognizerResult]:
+    ordered = sorted(
+        set(results), key=lambda r: (-r.score, r.start, -(r.end - r.start))
+    )
+    starts = {}
+    for r in ordered:
+        starts.setdefault(r.entity_type, set()).add(r.start)
+    coords = {entity: sorted(s) for entity, s in starts.items()}
+    widest = {entity: [-1] * (len(c) + 1) for entity, c in coords.items()}
+    kept = []
+    for r in ordered:
+        if r.score == 0:
+            continue
+        coord, tree = coords[r.entity_type], widest[r.entity_type]
+        end, i = -1, bisect_right(coord, r.start)
+        while i:
+            end, i = max(end, tree[i]), i - (i & -i)
+        if end >= r.end:
+            continue
+        kept.append(r)
+        i = bisect_left(coord, r.start) + 1
+        while i < len(tree):
+            tree[i], i = max(tree[i], r.end), i + (i & -i)
+    return kept
+
+
+EntityRecognizer.remove_duplicates = staticmethod(remove_duplicates)
 
 FULL_WIDTH = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)}
 
