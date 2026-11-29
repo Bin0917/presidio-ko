@@ -158,3 +158,11 @@ def test_spaced_card_after_a_spaced_phone_is_found_whole(korean_analyzer, seed):
 def test_card_after_a_phone_without_a_luhn_crossing_is_found(korean_analyzer):
     text = "전화 02 1234 5678 4854 2143 0443 2442"
     assert ("CREDIT_CARD", "4854 2143 0443 2442") in found(korean_analyzer, text)
+
+
+@pytest.mark.parametrize(
+    "prefix", ["x 1234 567", "010 1234 567", "주문 12 345", "1234-567", "9999 999"]
+)
+def test_card_is_found_when_a_number_group_runs_into_it(korean_analyzer, prefix):
+    text = f"{prefix} 4111 1111 1111 1111"
+    assert ("CREDIT_CARD", "4111 1111 1111 1111") in found(korean_analyzer, text)
