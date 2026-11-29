@@ -1,5 +1,6 @@
 import logging
 
+import regex
 from presidio_analyzer import AnalyzerEngine, Pattern, RecognizerRegistry
 from presidio_analyzer.nlp_engine import NlpEngine, NlpEngineProvider
 from presidio_analyzer.predefined_recognizers import CreditCardRecognizer
@@ -34,21 +35,50 @@ class _CardRecognizer(CreditCardRecognizer):
     def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
         cards = super().analyze(text, entities, nlp_artifacts, regex_flags)
         phones = self._PHONE.analyze(text, ["KR_PHONE"])
-        if not phones:
-            return cards
-        blanked = list(text)
-        for p in phones:
-            blanked[p.start : p.end] = "x" * (p.end - p.start)
-        found = super().analyze("".join(blanked), entities, nlp_artifacts, regex_flags)
-        covered = {i for r in found + phones for i in range(r.start, r.end)}
-        return found + [
-            card
-            for card in cards
-            if any(
-                text[i].isdigit() and i not in covered
-                for i in range(card.start, card.end)
+        if phones:
+            blanked = list(text)
+            for p in phones:
+                blanked[p.start : p.end] = "x" * (p.end - p.start)
+            found = super().analyze(
+                "".join(blanked), entities, nlp_artifacts, regex_flags
             )
-        ]
+            covered = {i for r in found + phones for i in range(r.start, r.end)}
+            cards = found + [
+                card
+                for card in cards
+                if any(
+                    text[i].isdigit() and i not in covered
+                    for i in range(card.start, card.end)
+                )
+            ]
+        return cards + self._hidden_cards(text, cards, phones, entities, regex_flags)
+
+    def _hidden_cards(self, text, cards, phones, entities, regex_flags):
+        taken = bytearray(len(text))
+        for r in cards:
+            taken[r.start : r.end] = b"\x01" * (r.end - r.start)
+        phone_at = [-1] * len(text)
+        for i, p in enumerate(phones):
+            phone_at[p.start : p.end] = [i] * (p.end - p.start)
+        hidden = []
+        for pattern in self.patterns:
+            for match in regex.finditer(pattern.regex, text, overlapped=True):
+                start, end = match.span()
+                if any(taken[start:end]) or any(
+                    phones[i].start < start or end < phones[i].end
+                    for i in set(phone_at[start:end]) - {-1}
+                ):
+                    continue
+                if not self.validate_result(match.group()):
+                    continue
+                for result in super().analyze(
+                    text[start:end], entities, None, regex_flags
+                ):
+                    if (result.start, result.end) == (0, end - start):
+                        result.start, result.end = start, end
+                        hidden.append(result)
+                        taken[start:end] = b"\x01" * (end - start)
+        return hidden
 
 
 class _KoreanAnalyzerEngine(AnalyzerEngine):
