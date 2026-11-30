@@ -62,6 +62,14 @@ HOSTILE = {
     "phone_dashes": "010-1234-5678-" * (N // 14),
     "card_hangul": "4111 1111 1111 1111로" * (N // 20),
     "phone_card_dashes": "02-123-4567-4111-1111-1111-1111-" * (N // 32),
+    "email_local_dots": "a." * (N // 2),
+    "email_local_symbols": "a!" * (N // 2),
+    "email_ats": "a@" * (N // 2),
+    "email_domain_dots": "a@" + "a." * (N // 2),
+    "email_domain_dashes": "a@a" + "-a" * (N // 2),
+    "email_hangul_mix": "a가" * (N // 2),
+    "email_hangul_domain": "a@a.a" + "가a" * (N // 2),
+    "email_glued": "kim@mail.net입니다" * (N // 15),
 }
 RECOGNIZERS = [
     KrAddressRecognizer(),
@@ -74,7 +82,8 @@ RECOGNIZERS = [
     *[
         r
         for r in create_korean_analyzer().registry.recognizers
-        if r.name in ("CreditCardRecognizer", "KrJoinedPhoneRecognizer")
+        if r.name
+        in ("CreditCardRecognizer", "KrJoinedPhoneRecognizer", "EmailRecognizer")
     ],
 ]
 

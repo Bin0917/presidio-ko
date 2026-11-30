@@ -2,6 +2,7 @@ import logging
 import random
 
 import pytest
+from presidio_analyzer.predefined_recognizers import EmailRecognizer
 
 from presidio_ko import create_korean_analyzer
 
@@ -244,3 +245,45 @@ def test_phone_joined_by_a_dash_to_an_unidentified_number_is_not_reported(
 )
 def test_card_next_to_hangul_is_found(korean_analyzer, text, card):
     assert ("CREDIT_CARD", card) in found(korean_analyzer, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "email"),
+    [
+        ("kim999@mail.net입니다", "kim999@mail.net"),
+        ("문의 hong.gd@corp.co.kr로 주세요", "hong.gd@corp.co.kr"),
+        ("이메일:lee_01@naver.com이고", "lee_01@naver.com"),
+        ("메일은kim@x.com", "kim@x.com"),
+        ("주문/kim99@corp.co.kr", "kim99@corp.co.kr"),
+        ("连络 wang@example.cn邮箱", "wang@example.cn"),
+        ("メールtanaka@example.jpまで", "tanaka@example.jp"),
+        ("ｋｉｍ９９＠ｍａｉｌ．ｎｅｔ입니다", "ｋｉｍ９９＠ｍａｉｌ．ｎｅｔ"),
+    ],
+)
+def test_email_next_to_hangul_or_cjk_is_found_whole(korean_analyzer, text, email):
+    assert found(korean_analyzer, text, entities=["EMAIL_ADDRESS"]) == {
+        ("EMAIL_ADDRESS", email)
+    }
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "contact nguyen@example.com now",
+        "a.b-c+d@sub.example.co.uk",
+        "x@y.io, z@w.com",
+        "mail: user_1@my-host.org.",
+        "!foo@bar.com",
+        "user@xn--80ak6aa92e.com",
+        "bad@nodot",
+        "first.last@example.com;second@example.org",
+        "a/b@c.com",
+        "Ünïcode@exämple.de",
+    ],
+)
+def test_email_without_hangul_or_cjk_is_found_as_upstream_finds_it(
+    korean_analyzer, text
+):
+    upstream = EmailRecognizer(supported_language="ko").analyze(text, ["EMAIL_ADDRESS"])
+    ours = korean_analyzer.analyze(text=text, language="ko", entities=["EMAIL_ADDRESS"])
+    assert {(r.start, r.end) for r in ours} == {(r.start, r.end) for r in upstream}
