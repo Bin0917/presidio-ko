@@ -39,16 +39,21 @@ _CARD_PATTERNS = [
 ]
 
 
-_WORD = r"[\w--\p{Hangul}--\p{Han}--\p{Hiragana}--\p{Katakana}]"
-_WORD_EDGE = rf"(?:(?<={_WORD})(?!{_WORD})|(?<!{_WORD})(?={_WORD}))"
+_EMAIL_LOCAL = r"[!#$%&'*+\-/=?^_`{|}~\w]"
 _EMAIL_PATTERNS = [
     Pattern(
-        p.name,
-        "(?V1)" + p.regex.replace(r"\w", _WORD).replace(r"\b", _WORD_EDGE),
-        p.score,
+        "Email (Medium)",
+        rf"\b(({_EMAIL_LOCAL}|{_EMAIL_LOCAL}[!#$%&'*+\-/=?^_`{{|}}~\.\w]*{_EMAIL_LOCAL})"
+        r"[@](?>\w+(?:-+\w+)*)(?:\.(?>\w+(?:-+\w+)*))*\."
+        r"(?:[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*(?=[^\x00-\x7F])|\w+(?:-+\w+)*\b))",
+        0.5,
     )
-    for p in EmailRecognizer.PATTERNS
 ]
+
+
+class _EmailRecognizer(EmailRecognizer):
+    def validate_result(self, pattern_text):
+        return super().validate_result(pattern_text.rpartition("@")[2])
 
 
 class _CardRecognizer(CreditCardRecognizer):
@@ -193,7 +198,9 @@ def create_korean_analyzer(
         KrDriverLicenseRecognizer(),
         card,
         _JoinedPhoneRecognizer([card, rrn, frn]),
-        EmailRecognizer(patterns=_EMAIL_PATTERNS, supported_language="ko"),
+        _EmailRecognizer(
+            patterns=_EMAIL_PATTERNS, supported_language="ko", name="EmailRecognizer"
+        ),
     ]
     for recognizer in upstream + KOREAN_RECOGNIZERS:
         registry.add_recognizer(recognizer)
