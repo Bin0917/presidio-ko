@@ -8,44 +8,50 @@ _TRUNK = rf"(?:0|(?:\+82|\(\+82\)){_SEP}?(?:\(0\){_GAP}*|0)?)"
 _MOBILE = r"1[016789]"
 _AREA = r"(?:2|3[1-3]|4[1-4]|5[1-5]|6[1-4]|70|50[2-8])"
 _LOCAL = rf"\d{{3,4}}{_SEP}\d{{4}}"
-_PAREN = rf"(?:\(|{START}(?<!\())0"
 _PAREN_CLOSE = rf"\){_GAP}*(?:{DASH}{_GAP}*)?"
 
 
-class KrPhoneRecognizer(KoreanPatternRecognizer):
-    ENTITY = "KR_PHONE"
-
-    PATTERNS = [
+def _patterns(start: str, end: str) -> list[Pattern]:
+    paren = rf"(?:\(|{start}(?<!\())0"
+    return [
         Pattern(
             "KR Mobile Phone",
-            START
+            start
             + _TRUNK
             + _MOBILE
             + rf"(?:{_SEP}\d{{3,4}}{_SEP}?|\d{{3,4}}{_SEP})\d{{4}}"
-            + END,
+            + end,
             0.5,
         ),
         Pattern(
             "KR Mobile Phone (no separator)",
-            START + r"(?<![A-Za-z])" + _TRUNK + _MOBILE + r"\d{7,8}" + END,
+            start + r"(?<![A-Za-z])" + _TRUNK + _MOBILE + r"\d{7,8}" + end,
             0.5,
         ),
         Pattern(
             "KR Mobile Phone (parenthesized)",
-            _PAREN + _MOBILE + _PAREN_CLOSE + _LOCAL + END,
+            paren + _MOBILE + _PAREN_CLOSE + _LOCAL + end,
             0.5,
         ),
         Pattern(
             "KR Landline Phone",
-            START + _TRUNK + _AREA + _SEP + _LOCAL + END,
+            start + _TRUNK + _AREA + _SEP + _LOCAL + end,
             0.4,
         ),
         Pattern(
             "KR Landline Phone (parenthesized)",
-            _PAREN + _AREA + _PAREN_CLOSE + _LOCAL + END,
+            paren + _AREA + _PAREN_CLOSE + _LOCAL + end,
             0.4,
         ),
     ]
+
+
+JOINED_PATTERNS = _patterns(r"(?<!\d)", r"(?!\d)")
+
+
+class KrPhoneRecognizer(KoreanPatternRecognizer):
+    ENTITY = "KR_PHONE"
+    PATTERNS = _patterns(START, END)
 
     CONTEXT = [
         "전화",

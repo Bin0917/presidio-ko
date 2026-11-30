@@ -59,6 +59,8 @@ HOSTILE = {
     "card_after_group": "1234 567 4111 1111 1111 1111 " * (N // 29),
     "card_issuer_dashes": "4111-1111-1111-1111-" * (N // 20),
     "card_issuer_groups": "4111-" * (N // 5),
+    "phone_dashes": "010-1234-5678-" * (N // 14),
+    "phone_card_dashes": "02-123-4567-4111-1111-1111-1111-" * (N // 32),
 }
 RECOGNIZERS = [
     KrAddressRecognizer(),
@@ -71,7 +73,7 @@ RECOGNIZERS = [
     *[
         r
         for r in create_korean_analyzer().registry.recognizers
-        if r.name == "CreditCardRecognizer"
+        if r.name in ("CreditCardRecognizer", "KrJoinedPhoneRecognizer")
     ],
 ]
 

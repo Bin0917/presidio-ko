@@ -199,3 +199,36 @@ def test_number_without_an_issuer_prefix_joined_by_a_dash_is_not_a_card(
     korean_analyzer, text
 ):
     assert not {e for e, _ in found(korean_analyzer, text)} & {"CREDIT_CARD"}
+
+
+@pytest.mark.parametrize(
+    ("text", "phones"),
+    [
+        ("010-1234-5678-4111-1111-1111-1111", ["010-1234-5678"]),
+        ("5241 9707 8682 7099-010 4498 5070", ["010 4498 5070"]),
+        ("900101-1234568-010-1234-5678", ["010-1234-5678"]),
+        ("010-1234-5678–900101-1234568", ["010-1234-5678"]),
+        ("연락처 010-1234-5678-02-123-4567", ["010-1234-5678", "02-123-4567"]),
+        ("4111-1111-1111-1111-010-1234-5678-12", ["010-1234-5678"]),
+    ],
+)
+def test_phone_joined_by_a_dash_to_another_identified_value_is_found(
+    korean_analyzer, text, phones
+):
+    assert found(korean_analyzer, text) >= {("KR_PHONE", p) for p in phones}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "문서번호 12-010-1234-5678",
+        "031-123-4567-89",
+        "89-031-123-4567",
+        "주문 12-010-1234-5678-34",
+        "010-1234-5678-1234-5678",
+    ],
+)
+def test_phone_joined_by_a_dash_to_an_unidentified_number_is_not_reported(
+    korean_analyzer, text
+):
+    assert not {e for e, _ in found(korean_analyzer, text)} & {"KR_PHONE"}
