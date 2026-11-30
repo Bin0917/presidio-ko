@@ -21,13 +21,13 @@ def remove_duplicates(results: List[RecognizerResult]) -> List[RecognizerResult]
     for r in ordered:
         starts.setdefault(r.entity_type, set()).add(r.start)
     coords = {entity: sorted(s) for entity, s in starts.items()}
-    widest = {entity: [-1] * (len(c) + 1) for entity, c in coords.items()}
+    widest = {entity: [float("-inf")] * (len(c) + 1) for entity, c in coords.items()}
     kept = []
     for r in ordered:
         if r.score == 0:
             continue
         coord, tree = coords[r.entity_type], widest[r.entity_type]
-        end, i = -1, bisect_right(coord, r.start)
+        end, i = float("-inf"), bisect_right(coord, r.start)
         while i:
             end, i = max(end, tree[i]), i - (i & -i)
         if end >= r.end:
