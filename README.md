@@ -136,7 +136,7 @@ masked = korean_mask(text, results, operators)
 
 ## 업스트림에 이미 있는 것 vs 이 패키지가 채우는 것
 
-presidio-analyzer 2.2.366 기준입니다. 2.2.364 이상에서 동작합니다.
+presidio-analyzer 2.2.366 기준입니다. 2.2.365 이상에서 동작합니다.
 
 | 구분 | 제공 | 검증 | 비고 |
 |---|---|---|---|
@@ -181,14 +181,14 @@ for recognizer in KOREAN_RECOGNIZERS:
 
 ## 결과가 많은 문서의 처리 속도
 
-Presidio는 결과마다 다른 모든 결과와 비교해 중복을 지우고(`EntityRecognizer.remove_duplicates`),
-컨텍스트 강화기는 결과마다 토큰을 처음부터 훑습니다. 그래서 결과 수의 제곱에 비례해 느려집니다.
-전화번호가 많은 5만 자 문서에서 spaCy 처리를 뺀 분석이 0.2.1에서 23초, 0.2.3에서 1.2초입니다.
+Presidio 2.2.364는 결과마다 다른 모든 결과와 비교해 중복을 지웠고, 컨텍스트 강화기는 지금도
+결과마다 토큰을 처음부터 훑습니다. 둘 다 결과 수의 제곱에 비례해 느려집니다.
 
-- `presidio_ko`를 import하면 `EntityRecognizer.remove_duplicates`를 같은 결과를 내는 빠른 구현으로
-  바꿉니다. 같은 프로세스의 다른 Presidio 코드에도 적용됩니다. 업스트림 구현과 결과가 같은지는
-  `tests/test_remove_duplicates.py`가 무작위 입력으로 비교합니다.
+- 중복 제거는 Presidio 2.2.365에서 고쳐졌습니다. 그래서 0.2.3부터 2.2.365 이상을 요구합니다.
 - `KoreanContextAwareEnhancer`는 토큰 위치를 이진 탐색으로 찾습니다.
+
+전화번호가 많은 5만 자 문서에서 spaCy 처리를 뺀 분석 시간이 0.2.1에서 7초, 0.2.3에서 1초입니다
+(둘 다 Presidio 2.2.365).
 
 ## 한국어 컨텍스트 강화
 
