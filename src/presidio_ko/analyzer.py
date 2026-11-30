@@ -23,8 +23,12 @@ _RRN_CONTEXT = KrRrnRecognizer.CONTEXT + [
     "신분증",
     "본인인증",
 ]
+_ISSUER = r"(?<!\d)(?=4|5[1-5]|3[4-7]|6)"
 _CARD_PATTERNS = [
     Pattern(p.name, START + p.regex + END, p.score)
+    for p in CreditCardRecognizer.PATTERNS
+] + [
+    Pattern(f"{p.name} (issuer)", _ISSUER + p.regex + r"(?!\d)", p.score)
     for p in CreditCardRecognizer.PATTERNS
 ]
 

@@ -174,3 +174,28 @@ def test_candidate_between_a_card_and_a_phone_is_not_a_card(korean_analyzer):
         ("CREDIT_CARD", "4111 1111 1111 1111"),
         ("KR_PHONE", "010 1234 5678"),
     }
+
+
+@pytest.mark.parametrize(
+    ("text", "card"),
+    [
+        ("5241 9707 8682 7099-010 4498 5070", "5241 9707 8682 7099"),
+        ("010-1234-5678-4111-1111-1111-1111", "4111-1111-1111-1111"),
+        ("4111-1111-1111-1111-2222", "4111-1111-1111-1111"),
+        ("주문 12–4111 1111 1111 1111", "4111 1111 1111 1111"),
+    ],
+)
+def test_issuer_card_joined_to_another_number_by_a_dash_is_found(
+    korean_analyzer, text, card
+):
+    assert ("CREDIT_CARD", card) in found(korean_analyzer, text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["1234-5678-9012-3452-77", "77-3000-0000-0000-0004", "문서 12-010-1234-5678"],
+)
+def test_number_without_an_issuer_prefix_joined_by_a_dash_is_not_a_card(
+    korean_analyzer, text
+):
+    assert not {e for e, _ in found(korean_analyzer, text)} & {"CREDIT_CARD"}
