@@ -177,6 +177,11 @@ def test_operators_are_not_exported_at_the_top_level():
             "연락처 010 1234 **** 010 2345 ****",
             "연락처 [전화번호1] [전화번호2]",
         ),
+        (
+            "kim999@mail.net입니다",
+            "ki****@mail.net입니다",
+            "[이메일1]입니다",
+        ),
     ],
 )
 def test_review_repros_mask_every_detected_character(
