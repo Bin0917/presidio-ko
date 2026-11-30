@@ -52,7 +52,7 @@ _EMAIL_PATTERNS = [
 
 
 class _CardRecognizer(CreditCardRecognizer):
-    _PHONE = KrPhoneRecognizer()
+    _PHONE = KrPhoneRecognizer(patterns=JOINED_PATTERNS)
 
     def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
         cards = super().analyze(text, entities, nlp_artifacts, regex_flags)
