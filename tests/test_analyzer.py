@@ -261,14 +261,32 @@ def test_card_candidate_crossing_a_dash_joined_phone_is_not_a_card(korean_analyz
         ("kim999@mail.net입니다", "kim999@mail.net"),
         ("문의 hong.gd@corp.co.kr로 주세요", "hong.gd@corp.co.kr"),
         ("이메일:lee_01@naver.com이고", "lee_01@naver.com"),
-        ("메일은kim@x.com", "kim@x.com"),
-        ("주문/kim99@corp.co.kr", "kim99@corp.co.kr"),
         ("连络 wang@example.cn邮箱", "wang@example.cn"),
-        ("メールtanaka@example.jpまで", "tanaka@example.jp"),
         ("ｋｉｍ９９＠ｍａｉｌ．ｎｅｔ입니다", "ｋｉｍ９９＠ｍａｉｌ．ｎｅｔ"),
     ],
 )
 def test_email_next_to_hangul_or_cjk_is_found_whole(korean_analyzer, text, email):
+    assert found(korean_analyzer, text, entities=["EMAIL_ADDRESS"]) == {
+        ("EMAIL_ADDRESS", email)
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "email"),
+    [
+        ("메일은kim@x.com", "메일은kim@x.com"),
+        ("メールtanaka@example.jpまで", "メールtanaka@example.jp"),
+    ],
+)
+def test_email_glued_to_a_word_before_it_takes_that_word(korean_analyzer, text, email):
+    assert found(korean_analyzer, text, entities=["EMAIL_ADDRESS"]) == {
+        ("EMAIL_ADDRESS", email)
+    }
+
+
+@pytest.mark.parametrize("email", ["홍길동@회사.kr", "kim@회사.kr", "user@도메인.한국"])
+def test_email_with_a_hangul_address_is_still_found(korean_analyzer, email):
+    text = f"메일 {email} 입니다"
     assert found(korean_analyzer, text, entities=["EMAIL_ADDRESS"]) == {
         ("EMAIL_ADDRESS", email)
     }
@@ -285,7 +303,6 @@ def test_email_next_to_hangul_or_cjk_is_found_whole(korean_analyzer, text, email
         "user@xn--80ak6aa92e.com",
         "bad@nodot",
         "first.last@example.com;second@example.org",
-        "a/b@c.com",
         "Ünïcode@exämple.de",
     ],
 )
@@ -295,3 +312,13 @@ def test_email_without_hangul_or_cjk_is_found_as_upstream_finds_it(
     upstream = EmailRecognizer(supported_language="ko").analyze(text, ["EMAIL_ADDRESS"])
     ours = korean_analyzer.analyze(text=text, language="ko", entities=["EMAIL_ADDRESS"])
     assert {(r.start, r.end) for r in ours} == {(r.start, r.end) for r in upstream}
+
+
+@pytest.mark.parametrize(
+    "email", ["a/b@c.com", "주문/kim99@corp.co.kr", "x/y.z@example.org"]
+)
+def test_email_with_a_slash_in_the_local_part_is_found(korean_analyzer, email):
+    text = f"메일 {email} 입니다"
+    assert found(korean_analyzer, text, entities=["EMAIL_ADDRESS"]) == {
+        ("EMAIL_ADDRESS", email)
+    }
