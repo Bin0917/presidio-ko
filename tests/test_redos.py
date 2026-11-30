@@ -57,6 +57,8 @@ HOSTILE = {
     "license_dashes": "면허 " + "1-" * (N // 2),
     "license_mixed": "면허 " + "11-11 " * (N // 6),
     "card_after_group": "1234 567 4111 1111 1111 1111 " * (N // 29),
+    "card_issuer_dashes": "4111-1111-1111-1111-" * (N // 20),
+    "card_issuer_groups": "4111-" * (N // 5),
 }
 RECOGNIZERS = [
     KrAddressRecognizer(),
