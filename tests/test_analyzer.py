@@ -247,6 +247,14 @@ def test_card_next_to_hangul_is_found(korean_analyzer, text, card):
     assert ("CREDIT_CARD", card) in found(korean_analyzer, text)
 
 
+def test_card_candidate_crossing_a_dash_joined_phone_is_not_a_card(korean_analyzer):
+    text = "4832 6736 5181 7348-010-2350-2715"
+    assert found(korean_analyzer, text) == {
+        ("CREDIT_CARD", "4832 6736 5181 7348"),
+        ("KR_PHONE", "010-2350-2715"),
+    }
+
+
 @pytest.mark.parametrize(
     ("text", "email"),
     [
