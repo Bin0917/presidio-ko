@@ -11,10 +11,10 @@ from presidio_analyzer.predefined_recognizers.country_specific.korea import (
     KrRrnRecognizer,
 )
 
-from ._common import END, FULL_WIDTH, START
+from ._common import DASH, END, FULL_WIDTH, START
 from .korean_context_enhancer import KoreanContextAwareEnhancer
 from .kr_driver_license_recognizer import KrDriverLicenseRecognizer
-from .kr_phone_recognizer import KrPhoneRecognizer
+from .kr_phone_recognizer import JOINED_PATTERNS, KrPhoneRecognizer
 
 _REPLACED = ["PhoneRecognizer", "SpacyRecognizer"]
 _RRN_CONTEXT = KrRrnRecognizer.CONTEXT + [
@@ -89,6 +89,45 @@ class _CardRecognizer(CreditCardRecognizer):
         return hidden
 
 
+class _JoinedPhoneRecognizer(KrPhoneRecognizer):
+    PATTERNS = JOINED_PATTERNS
+
+    def __init__(self, neighbours):
+        super().__init__(name="KrJoinedPhoneRecognizer")
+        self._neighbours = neighbours
+
+    def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
+        phones = super().analyze(text, entities, nlp_artifacts, regex_flags)
+        text = text.translate(FULL_WIDTH)
+        values = phones + [
+            r for n in self._neighbours for r in n.analyze(text, n.supported_entities)
+        ]
+        starts = {r.start for r in values}
+        ends = {r.end for r in values}
+        joined = []
+        for p in phones:
+            sides = [
+                identified
+                for at, identified in (
+                    (p.start - 1, p.start - 1 in ends),
+                    (p.end, p.end + 1 in starts),
+                )
+                if _dash_between_digits(text, at)
+            ]
+            if any(sides):
+                joined.append(p)
+        return joined
+
+
+def _dash_between_digits(text, at):
+    return (
+        0 < at < len(text) - 1
+        and text[at - 1].isdigit()
+        and text[at + 1].isdigit()
+        and regex.fullmatch(DASH, text[at]) is not None
+    )
+
+
 class _KoreanAnalyzerEngine(AnalyzerEngine):
     def analyze(self, text, *args, **kwargs):
         return super().analyze(text.translate(FULL_WIDTH), *args, **kwargs)
@@ -121,17 +160,21 @@ def create_korean_analyzer(
         logger.setLevel(level)
     for name in _REPLACED:
         registry.remove_recognizer(name, "ko")
+    rrn = KrRrnRecognizer(context=_RRN_CONTEXT)
+    frn = KrFrnRecognizer()
+    card = _CardRecognizer(
+        patterns=_CARD_PATTERNS,
+        supported_language="ko",
+        name="CreditCardRecognizer",
+    )
     upstream = [
-        KrRrnRecognizer(context=_RRN_CONTEXT),
-        KrFrnRecognizer(),
+        rrn,
+        frn,
         KrBrnRecognizer(),
         KrPassportRecognizer(supported_language="ko"),
         KrDriverLicenseRecognizer(),
-        _CardRecognizer(
-            patterns=_CARD_PATTERNS,
-            supported_language="ko",
-            name="CreditCardRecognizer",
-        ),
+        card,
+        _JoinedPhoneRecognizer([card, rrn, frn]),
     ]
     for recognizer in upstream + KOREAN_RECOGNIZERS:
         registry.add_recognizer(recognizer)
