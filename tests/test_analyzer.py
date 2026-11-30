@@ -232,3 +232,15 @@ def test_phone_joined_by_a_dash_to_an_unidentified_number_is_not_reported(
     korean_analyzer, text
 ):
     assert not {e for e, _ in found(korean_analyzer, text)} & {"KR_PHONE"}
+
+
+@pytest.mark.parametrize(
+    ("text", "card"),
+    [
+        ("카드 4111-1111-1111-1111로 결제", "4111-1111-1111-1111"),
+        ("카드는4111 1111 1111 1111", "4111 1111 1111 1111"),
+        ("번호 1234567890123452로", "1234567890123452"),
+    ],
+)
+def test_card_next_to_hangul_is_found(korean_analyzer, text, card):
+    assert ("CREDIT_CARD", card) in found(korean_analyzer, text)
