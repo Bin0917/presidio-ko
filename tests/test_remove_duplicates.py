@@ -10,12 +10,12 @@ from presidio_ko._common import UPSTREAM_REMOVE_DUPLICATES
 def random_results(rng, count):
     results = []
     for _ in range(count):
-        start = rng.randrange(40)
+        start = rng.randrange(-20, 40)
         results.append(
             RecognizerResult(
                 rng.choice(["A", "B", "C"]),
                 start,
-                start + rng.randrange(1, 12),
+                start + rng.randrange(-3, 12),
                 rng.choice([0, 0.1, 0.4, 0.5, 0.85, 1.0]),
             )
         )
