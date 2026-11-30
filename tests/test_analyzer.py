@@ -166,3 +166,11 @@ def test_card_after_a_phone_without_a_luhn_crossing_is_found(korean_analyzer):
 def test_card_is_found_when_a_number_group_runs_into_it(korean_analyzer, prefix):
     text = f"{prefix} 4111 1111 1111 1111"
     assert ("CREDIT_CARD", "4111 1111 1111 1111") in found(korean_analyzer, text)
+
+
+def test_candidate_between_a_card_and_a_phone_is_not_a_card(korean_analyzer):
+    text = "4111 1111 1111 1111 010 1234 5678"
+    assert found(korean_analyzer, text) == {
+        ("CREDIT_CARD", "4111 1111 1111 1111"),
+        ("KR_PHONE", "010 1234 5678"),
+    }

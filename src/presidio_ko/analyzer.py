@@ -71,7 +71,7 @@ class _CardRecognizer(CreditCardRecognizer):
                     phones[i].start < start or end < phones[i].end
                     for i in set(phone_at[start:end]) - {-1}
                 )
-                if crosses and all(phone_at[i] != -1 for i in digits):
+                if crosses and all(taken[i] or phone_at[i] != -1 for i in digits):
                     continue
                 if not self.validate_result(match.group()):
                     continue
