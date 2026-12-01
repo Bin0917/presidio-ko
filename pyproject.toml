@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "presidio-ko"
-version = "0.2.5"
+version = "0.2.6"
 description = "Korean PII detection, Korean-style masking and reversible pseudonymization for Microsoft Presidio"
 readme = "README.md"
 license = "MIT"
