@@ -188,7 +188,8 @@ def test_analyzed_address_is_masked_after_the_building_number(korean_analyzer):
 def test_building_floor_without_a_unit_is_masked(korean_analyzer):
     text = "주소 서울 서초구 서초대로 398 플래티넘타워 10층"
     results = korean_analyzer.analyze(text=text, language="ko")
-    assert korean_mask(text, results) == "주소 서울 서초구 서초대로 *** 플래티넘타워 **층"
+    masked = korean_mask(text, results)
+    assert masked == "주소 서울 서초구 서초대로 *** 플래티넘타워 **층"
 
 
 def test_street_name_without_a_building_number_is_not_cut_in_half():
