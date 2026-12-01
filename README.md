@@ -2,10 +2,24 @@
 
 [![test](https://github.com/Bin0917/presidio-ko/actions/workflows/test.yml/badge.svg)](https://github.com/Bin0917/presidio-ko/actions/workflows/test.yml)
 
+presidio-ko extends [Microsoft Presidio](https://github.com/microsoft/presidio) to find Korean
+personal data its defaults miss, mask it the Korean way (separators kept, only letters and digits
+starred), and replace it with reversible placeholders before text reaches an LLM. It adds Korean
+recognizers (resident registration, phone, bank account, address, card, email and more), Korean-style
+masking, and a pseudonymizer that restores the original from an LLM reply.
+
+```bash
+pip install presidio-ko
+python -m spacy download ko_core_news_sm
+```
+
+The rest of this guide is in Korean. See the quick start and the detected-PII table below for a
+runnable example and the full entity list.
+
+---
+
 [Microsoft Presidio](https://github.com/microsoft/presidio)가 한국어 문서에서 놓치는 개인정보를 찾아
 한국식으로 가리고, LLM에 보낼 때는 되돌릴 수 있는 자리표시자로 바꾸는 패키지입니다.
-
-*English:* Fills the Korean PII gaps in Presidio's defaults, with Korean-style masking and reversible pseudonymization.
 
 ## Presidio 기본 설정과 비교
 
